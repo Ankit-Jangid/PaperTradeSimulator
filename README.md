@@ -4,6 +4,16 @@ A modern Android application for simulated paper trading on the BTC/USD spot mar
 
 ---
 
+## App Screenshots
+
+<p align="center">
+  <img src="screenshots/Screenshot_1.png" width="45%" alt="Live Market Header & Candlestick Chart" />
+  &nbsp;&nbsp;
+  <img src="screenshots/Screenshot_2.png" width="45%" alt="Portfolio Dashboard & Order Execution Panel" />
+</p>
+
+---
+
 ## Architecture Overview
 
 The project adheres to **Clean Architecture** principles layered with the **MVVM (Model-View-ViewModel)** pattern, enforcing clear separation of concerns, single source of truth (SSOT), and unidirectional data flow (UDF).
