@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import com.example.papertradingsimulator.R
 import com.example.papertradingsimulator.data.local.entity.UserWalletEntity
 import com.example.papertradingsimulator.domain.model.TradeType
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 
 @Composable
@@ -49,7 +51,7 @@ fun OrderPanel(
     orderType: TradeType,
     amountInput: String,
     isAmountInBtc: Boolean,
-    currentPrice: Double,
+    currentPrice: BigDecimal,
     wallet: UserWalletEntity,
     isExecuting: Boolean,
     onOrderTypeChanged: (TradeType) -> Unit,
@@ -64,18 +66,19 @@ fun OrderPanel(
     val sellColor = Color(0xFFFF3D00)
 
     val availableStr = if (isBuy) {
-        "Available: $%,.2f USD".format(Locale.US, wallet.usdBalance)
+        "Available: $%,.2f USD".format(Locale.US, wallet.usdBalance.toDouble())
     } else {
-        "Available: %.6f BTC".format(Locale.US, wallet.btcBalance)
+        "Available: %.6f BTC".format(Locale.US, wallet.btcBalance.toDouble())
     }
 
     // Estimate calculation readout
-    val inputDouble = amountInput.toDoubleOrNull() ?: 0.0
-    val equivalentStr = if (inputDouble > 0 && currentPrice > 0) {
+    val inputBd = try { BigDecimal(amountInput) } catch (e: Exception) { null }
+    val hasPrice = currentPrice.compareTo(BigDecimal.ZERO) > 0
+    val equivalentStr = if (inputBd != null && inputBd.compareTo(BigDecimal.ZERO) > 0 && hasPrice) {
         if (isAmountInBtc) {
-            "≈ $%,.2f USD".format(Locale.US, inputDouble * currentPrice)
+            "≈ $%,.2f USD".format(Locale.US, inputBd.multiply(currentPrice).toDouble())
         } else {
-            "≈ %.6f BTC".format(Locale.US, inputDouble / currentPrice)
+            "≈ %.6f BTC".format(Locale.US, inputBd.divide(currentPrice, 8, RoundingMode.HALF_UP).toDouble())
         }
     } else null
 
@@ -241,7 +244,7 @@ fun OrderPanel(
             val activeColor = if (isBuy) buyColor else sellColor
             Button(
                 onClick = onExecuteOrder,
-                enabled = !isExecuting && currentPrice > 0,
+                enabled = !isExecuting && hasPrice,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -260,7 +263,7 @@ fun OrderPanel(
                 } else {
                     val actionName = if (isBuy) stringResource(R.string.buy) else stringResource(R.string.sell)
                     Text(
-                        text = "$actionName BTC @ $%,.2f".format(Locale.US, currentPrice),
+                        text = "$actionName BTC @ $%,.2f".format(Locale.US, currentPrice.toDouble()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

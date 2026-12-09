@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
+import java.math.RoundingMode
 import javax.inject.Inject
 
 class TradingRepositoryImpl @Inject constructor(
@@ -19,7 +21,11 @@ class TradingRepositoryImpl @Inject constructor(
 
     override fun getWalletFlow(): Flow<UserWalletEntity> {
         return tradingDao.getWalletFlow().map { wallet ->
-            wallet ?: UserWalletEntity(id = 1, usdBalance = 10000.0, btcBalance = 0.0)
+            wallet ?: UserWalletEntity(
+                id = 1,
+                usdBalance = BigDecimal("10000.00"),
+                btcBalance = BigDecimal("0.00000000")
+            )
         }
     }
 
@@ -40,63 +46,71 @@ class TradingRepositoryImpl @Inject constructor(
 
     override suspend fun executeMarketOrder(
         type: TradeType,
-        btcAmount: Double,
-        currentPrice: Double
+        btcAmount: BigDecimal,
+        currentPrice: BigDecimal
     ): TradeResult = withContext(Dispatchers.IO) {
-        if (btcAmount <= 0.0) {
+        if (btcAmount.compareTo(BigDecimal.ZERO) <= 0) {
             return@withContext TradeResult.Error("Order amount must be greater than zero")
         }
-        if (currentPrice <= 0.0) {
+        if (currentPrice.compareTo(BigDecimal.ZERO) <= 0) {
             return@withContext TradeResult.Error("Live price is not available")
         }
 
         val currentWallet = tradingDao.getWalletDirect()
-            ?: UserWalletEntity(id = 1, usdBalance = 10000.0, btcBalance = 0.0)
+            ?: UserWalletEntity(
+                id = 1,
+                usdBalance = BigDecimal("10000.00"),
+                btcBalance = BigDecimal("0.00000000")
+            )
 
-        val totalUsdValue = btcAmount * currentPrice
+        val totalUsdValue = btcAmount.multiply(currentPrice).setScale(2, RoundingMode.HALF_UP)
 
         return@withContext when (type) {
             TradeType.BUY -> {
-                if (currentWallet.usdBalance < totalUsdValue) {
-                    TradeResult.Error("Insufficient USD balance (Need $%.2f, Have $%.2f)".format(totalUsdValue, currentWallet.usdBalance))
+                if (currentWallet.usdBalance.compareTo(totalUsdValue) < 0) {
+                    TradeResult.Error("Insufficient USD balance (Need $%.2f, Have $%.2f)".format(totalUsdValue.toDouble(), currentWallet.usdBalance.toDouble()))
                 } else {
-                    val newUsd = currentWallet.usdBalance - totalUsdValue
-                    val newBtc = currentWallet.btcBalance + btcAmount
+                    val rawUsd = currentWallet.usdBalance.subtract(totalUsdValue).setScale(2, RoundingMode.HALF_UP)
+                    val rawBtc = currentWallet.btcBalance.add(btcAmount).setScale(8, RoundingMode.HALF_UP)
+                    val newUsd = if (rawUsd.compareTo(BigDecimal.ZERO) < 0) BigDecimal.ZERO else rawUsd
+                    val newBtc = if (rawBtc.compareTo(BigDecimal.ZERO) < 0) BigDecimal.ZERO else rawBtc
                     val tradeEntity = TradeEntity(
                         type = "BUY",
-                        btcAmount = btcAmount,
-                        usdPrice = currentPrice,
+                        btcAmount = btcAmount.setScale(8, RoundingMode.HALF_UP),
+                        usdPrice = currentPrice.setScale(2, RoundingMode.HALF_UP),
                         totalUsdValue = totalUsdValue
                     )
                     tradingDao.executeTrade(newUsd, newBtc, tradeEntity)
                     TradeResult.Success(
                         TradeOrder(
                             type = TradeType.BUY,
-                            btcAmount = btcAmount,
-                            usdPrice = currentPrice,
+                            btcAmount = btcAmount.setScale(8, RoundingMode.HALF_UP),
+                            usdPrice = currentPrice.setScale(2, RoundingMode.HALF_UP),
                             totalUsdValue = totalUsdValue
                         )
                     )
                 }
             }
             TradeType.SELL -> {
-                if (currentWallet.btcBalance < btcAmount) {
-                    TradeResult.Error("Insufficient BTC balance (Need %.6f BTC, Have %.6f BTC)".format(btcAmount, currentWallet.btcBalance))
+                if (currentWallet.btcBalance.compareTo(btcAmount) < 0) {
+                    TradeResult.Error("Insufficient BTC balance (Need %.6f BTC, Have %.6f BTC)".format(btcAmount.toDouble(), currentWallet.btcBalance.toDouble()))
                 } else {
-                    val newUsd = currentWallet.usdBalance + totalUsdValue
-                    val newBtc = currentWallet.btcBalance - btcAmount
+                    val rawUsd = currentWallet.usdBalance.add(totalUsdValue).setScale(2, RoundingMode.HALF_UP)
+                    val rawBtc = currentWallet.btcBalance.subtract(btcAmount).setScale(8, RoundingMode.HALF_UP)
+                    val newUsd = if (rawUsd.compareTo(BigDecimal.ZERO) < 0) BigDecimal.ZERO else rawUsd
+                    val newBtc = if (rawBtc.compareTo(BigDecimal.ZERO) < 0) BigDecimal.ZERO else rawBtc
                     val tradeEntity = TradeEntity(
                         type = "SELL",
-                        btcAmount = btcAmount,
-                        usdPrice = currentPrice,
+                        btcAmount = btcAmount.setScale(8, RoundingMode.HALF_UP),
+                        usdPrice = currentPrice.setScale(2, RoundingMode.HALF_UP),
                         totalUsdValue = totalUsdValue
                     )
                     tradingDao.executeTrade(newUsd, newBtc, tradeEntity)
                     TradeResult.Success(
                         TradeOrder(
                             type = TradeType.SELL,
-                            btcAmount = btcAmount,
-                            usdPrice = currentPrice,
+                            btcAmount = btcAmount.setScale(8, RoundingMode.HALF_UP),
+                            usdPrice = currentPrice.setScale(2, RoundingMode.HALF_UP),
                             totalUsdValue = totalUsdValue
                         )
                     )
@@ -106,6 +120,6 @@ class TradingRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resetAccount(): Unit = withContext(Dispatchers.IO) {
-        tradingDao.resetAccount(10000.0)
+        tradingDao.resetAccount(BigDecimal("10000.00"))
     }
 }

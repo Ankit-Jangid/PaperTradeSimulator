@@ -6,6 +6,8 @@ import com.example.papertradingsimulator.domain.model.ConnectionStatus
 import com.example.papertradingsimulator.domain.model.LiveTicker
 import com.example.papertradingsimulator.domain.model.TradeOrder
 import com.example.papertradingsimulator.domain.model.TradeType
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 data class TradingUiState(
     val connectionStatus: ConnectionStatus = ConnectionStatus.OFFLINE,
@@ -15,7 +17,7 @@ data class TradingUiState(
     val selectedInterval: String = "1d",
     val isLoadingChart: Boolean = true,
     val chartErrorMessage: String? = null,
-    val wallet: UserWalletEntity = UserWalletEntity(usdBalance = 10000.0, btcBalance = 0.0),
+    val wallet: UserWalletEntity = UserWalletEntity(usdBalance = BigDecimal("10000.00"), btcBalance = BigDecimal("0.00000000")),
     val trades: List<TradeOrder> = emptyList(),
     val orderType: TradeType = TradeType.BUY,
     val amountInput: String = "",
@@ -24,14 +26,21 @@ data class TradingUiState(
     val userFeedbackMessage: String? = null,
     val isSuccessFeedback: Boolean = false
 ) {
-    val totalPortfolioUsd: Double
-        get() = wallet.usdBalance + (wallet.btcBalance * ticker.lastPrice)
+    val totalPortfolioUsd: BigDecimal
+        get() = wallet.usdBalance.add(wallet.btcBalance.multiply(ticker.lastPrice)).setScale(2, RoundingMode.HALF_UP)
 
-    val portfolioPnLUsd: Double
-        get() = totalPortfolioUsd - 10000.0
+    val portfolioPnLUsd: BigDecimal
+        get() = totalPortfolioUsd.subtract(BigDecimal("10000.00")).setScale(2, RoundingMode.HALF_UP)
 
-    val portfolioPnLPercent: Double
-        get() = if (10000.0 > 0) (portfolioPnLUsd / 10000.0) * 100.0 else 0.0
+    val portfolioPnLPercent: BigDecimal
+        get() {
+            val initial = BigDecimal("10000.00")
+            return if (initial.compareTo(BigDecimal.ZERO) > 0) {
+                portfolioPnLUsd.multiply(BigDecimal("100")).divide(initial, 2, RoundingMode.HALF_UP)
+            } else {
+                BigDecimal.ZERO
+            }
+        }
 
     val displayedCandles: List<CandleStick>
         get() {

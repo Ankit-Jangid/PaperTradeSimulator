@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 import javax.inject.Inject
 
 @HiltViewModel
@@ -34,7 +36,17 @@ class TradingViewModel @Inject constructor(
         observeWallet()
         observeTrades()
         loadHistoricalCandles("1d")
-        marketRepository.connectWebSocket("1d")
+    }
+
+    fun onAppForegrounded() {
+        marketRepository.connectWebSocket(_uiState.value.selectedInterval)
+        if (_uiState.value.historicalCandles.isEmpty()) {
+            loadHistoricalCandles(_uiState.value.selectedInterval)
+        }
+    }
+
+    fun onAppBackgrounded() {
+        marketRepository.disconnectWebSocket()
     }
 
     private fun observeConnectionStatus() {
@@ -82,7 +94,13 @@ class TradingViewModel @Inject constructor(
 
     fun onIntervalSelected(interval: String) {
         if (_uiState.value.selectedInterval == interval) return
-        _uiState.update { it.copy(selectedInterval = interval, isLoadingChart = true) }
+        _uiState.update {
+            it.copy(
+                selectedInterval = interval,
+                isLoadingChart = true,
+                activeCandle = null
+            )
+        }
         loadHistoricalCandles(interval)
         marketRepository.connectWebSocket(interval)
     }
@@ -123,33 +141,33 @@ class TradingViewModel @Inject constructor(
     fun onPercentageSelected(percentage: Int) {
         val state = _uiState.value
         val currentPrice = state.ticker.lastPrice
-        if (currentPrice <= 0.0) return
+        if (currentPrice.compareTo(BigDecimal.ZERO) <= 0) return
 
-        val factor = percentage / 100.0
+        val factor = BigDecimal(percentage).divide(BigDecimal("100"), 4, RoundingMode.HALF_UP)
 
         if (state.orderType == TradeType.BUY) {
-            val maxUsd = state.wallet.usdBalance * factor
+            val maxUsd = state.wallet.usdBalance.multiply(factor)
             if (state.isAmountInBtc) {
-                val btcAmount = maxUsd / currentPrice
-                _uiState.update { it.copy(amountInput = "%.6f".format(btcAmount)) }
+                val btcAmount = maxUsd.divide(currentPrice, 8, RoundingMode.HALF_UP)
+                _uiState.update { it.copy(amountInput = btcAmount.stripTrailingZeros().toPlainString()) }
             } else {
-                _uiState.update { it.copy(amountInput = "%.2f".format(maxUsd)) }
+                _uiState.update { it.copy(amountInput = maxUsd.setScale(2, RoundingMode.HALF_UP).toPlainString()) }
             }
         } else {
-            val maxBtc = state.wallet.btcBalance * factor
+            val maxBtc = state.wallet.btcBalance.multiply(factor)
             if (state.isAmountInBtc) {
-                _uiState.update { it.copy(amountInput = "%.6f".format(maxBtc)) }
+                _uiState.update { it.copy(amountInput = maxBtc.setScale(8, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()) }
             } else {
-                val usdAmount = maxBtc * currentPrice
-                _uiState.update { it.copy(amountInput = "%.2f".format(usdAmount)) }
+                val usdAmount = maxBtc.multiply(currentPrice).setScale(2, RoundingMode.HALF_UP)
+                _uiState.update { it.copy(amountInput = usdAmount.toPlainString()) }
             }
         }
     }
 
     fun executeOrder() {
         val state = _uiState.value
-        val inputVal = state.amountInput.toDoubleOrNull()
-        if (inputVal == null || inputVal <= 0.0) {
+        val inputVal = try { BigDecimal(state.amountInput) } catch (e: Exception) { null }
+        if (inputVal == null || inputVal.compareTo(BigDecimal.ZERO) <= 0) {
             _uiState.update {
                 it.copy(
                     userFeedbackMessage = "Please enter a valid non-zero amount",
@@ -160,7 +178,7 @@ class TradingViewModel @Inject constructor(
         }
 
         val price = state.ticker.lastPrice
-        if (price <= 0.0) {
+        if (price.compareTo(BigDecimal.ZERO) <= 0) {
             _uiState.update {
                 it.copy(
                     userFeedbackMessage = "Cannot trade: Live price not available yet",
@@ -170,7 +188,7 @@ class TradingViewModel @Inject constructor(
             return
         }
 
-        val btcAmount = if (state.isAmountInBtc) inputVal else inputVal / price
+        val btcAmount = if (state.isAmountInBtc) inputVal else inputVal.divide(price, 8, RoundingMode.HALF_UP)
 
         viewModelScope.launch {
             _uiState.update { it.copy(isExecutingOrder = true) }
@@ -187,11 +205,11 @@ class TradingViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             amountInput = "",
-                            userFeedbackMessage = "Successfully %s %.6f BTC @ $%.2f ($%.2f)".format(
+                            userFeedbackMessage = "Successfully %s %s BTC @ $%s ($%s)".format(
                                 actionStr,
-                                result.order.btcAmount,
-                                result.order.usdPrice,
-                                result.order.totalUsdValue
+                                result.order.btcAmount.setScale(6, RoundingMode.HALF_UP).toPlainString(),
+                                result.order.usdPrice.setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                                result.order.totalUsdValue.setScale(2, RoundingMode.HALF_UP).toPlainString()
                             ),
                             isSuccessFeedback = true
                         )

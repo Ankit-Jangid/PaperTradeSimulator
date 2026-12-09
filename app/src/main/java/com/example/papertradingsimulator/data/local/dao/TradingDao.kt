@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import com.example.papertradingsimulator.data.local.entity.TradeEntity
 import com.example.papertradingsimulator.data.local.entity.UserWalletEntity
 import kotlinx.coroutines.flow.Flow
+import java.math.BigDecimal
 
 @Dao
 interface TradingDao {
@@ -31,8 +32,8 @@ interface TradingDao {
 
     @Transaction
     suspend fun executeTrade(
-        newUsdBalance: Double,
-        newBtcBalance: Double,
+        newUsdBalance: BigDecimal,
+        newBtcBalance: BigDecimal,
         trade: TradeEntity
     ) {
         updateWallet(UserWalletEntity(id = 1, usdBalance = newUsdBalance, btcBalance = newBtcBalance))
@@ -40,8 +41,8 @@ interface TradingDao {
     }
 
     @Transaction
-    suspend fun resetAccount(initialUsd: Double = 10000.0) {
+    suspend fun resetAccount(initialUsd: BigDecimal = BigDecimal("10000.00")) {
         deleteAllTrades()
-        updateWallet(UserWalletEntity(id = 1, usdBalance = initialUsd, btcBalance = 0.0))
+        updateWallet(UserWalletEntity(id = 1, usdBalance = initialUsd, btcBalance = BigDecimal.ZERO))
     }
 }

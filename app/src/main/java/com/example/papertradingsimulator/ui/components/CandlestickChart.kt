@@ -160,7 +160,7 @@ private fun CandleCanvas(candles: List<CandleStick>) {
             val dateStr = remember(candle.openTime) {
                 SimpleDateFormat("HH:mm:ss dd MMM", Locale.US).format(Date(candle.openTime))
             }
-            val isBull = candle.close >= candle.open
+            val isBull = candle.close.compareTo(candle.open) >= 0
             val color = if (isBull) bullColor else bearColor
 
             Row(
@@ -172,10 +172,10 @@ private fun CandleCanvas(candles: List<CandleStick>) {
             ) {
                 Text(text = dateStr, fontSize = 10.sp, color = Color.Gray)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = "O: $%,.2f".format(Locale.US, candle.open), fontSize = 10.sp, color = color)
-                    Text(text = "H: $%,.2f".format(Locale.US, candle.high), fontSize = 10.sp, color = color)
-                    Text(text = "L: $%,.2f".format(Locale.US, candle.low), fontSize = 10.sp, color = color)
-                    Text(text = "C: $%,.2f".format(Locale.US, candle.close), fontSize = 10.sp, color = color)
+                    Text(text = "O: $%,.2f".format(Locale.US, candle.open.toDouble()), fontSize = 10.sp, color = color)
+                    Text(text = "H: $%,.2f".format(Locale.US, candle.high.toDouble()), fontSize = 10.sp, color = color)
+                    Text(text = "L: $%,.2f".format(Locale.US, candle.low.toDouble()), fontSize = 10.sp, color = color)
+                    Text(text = "C: $%,.2f".format(Locale.US, candle.close.toDouble()), fontSize = 10.sp, color = color)
                 }
             }
         } ?: Spacer(modifier = Modifier.height(20.dp))
@@ -210,15 +210,15 @@ private fun CandleCanvas(candles: List<CandleStick>) {
 
             if (candles.isEmpty() || canvasWidth <= 0 || canvasHeight <= 0) return@Canvas
 
-            var minPrice = candles.minOf { it.low }
-            var maxPrice = candles.maxOf { it.high }
-            if (minPrice == maxPrice) {
+            var minPrice = candles.minOf { it.low.toDouble() }
+            var maxPrice = candles.maxOf { it.high.toDouble() }
+            if (minPrice >= maxPrice) {
                 minPrice *= 0.99
                 maxPrice *= 1.01
             }
 
-            val priceRange = maxPrice - minPrice
-            val pricePerPixel = priceRange / canvasHeight
+            val rawRange = maxPrice - minPrice
+            val priceRange = if (rawRange <= 0.0) 1.0 else rawRange
 
             fun priceToY(price: Double): Float {
                 return (canvasHeight - ((price - minPrice) / priceRange * canvasHeight)).toFloat()
@@ -256,13 +256,13 @@ private fun CandleCanvas(candles: List<CandleStick>) {
 
             candles.forEachIndexed { index, candle ->
                 val centerX = index * candleWidth + (candleWidth / 2f)
-                val isBullish = candle.close >= candle.open
+                val isBullish = candle.close.compareTo(candle.open) >= 0
                 val candleColor = if (isBullish) bullColor else bearColor
 
-                val highY = priceToY(candle.high)
-                val lowY = priceToY(candle.low)
-                val openY = priceToY(candle.open)
-                val closeY = priceToY(candle.close)
+                val highY = priceToY(candle.high.toDouble())
+                val lowY = priceToY(candle.low.toDouble())
+                val openY = priceToY(candle.open.toDouble())
+                val closeY = priceToY(candle.close.toDouble())
 
                 // Draw Wick
                 drawLine(
@@ -288,7 +288,7 @@ private fun CandleCanvas(candles: List<CandleStick>) {
                 val index = candles.indexOf(candle)
                 if (index != -1) {
                     val crosshairX = index * candleWidth + (candleWidth / 2f)
-                    val crosshairY = priceToY(candle.close)
+                    val crosshairY = priceToY(candle.close.toDouble())
 
                     // Vertical Crosshair line
                     drawLine(

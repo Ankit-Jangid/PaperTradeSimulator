@@ -41,23 +41,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.papertradingsimulator.R
 import com.example.papertradingsimulator.data.local.entity.UserWalletEntity
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 
 @Composable
 fun PortfolioDashboard(
     wallet: UserWalletEntity,
-    totalPortfolioUsd: Double,
-    pnlUsd: Double,
-    pnlPercent: Double,
-    currentBtcPrice: Double,
+    totalPortfolioUsd: BigDecimal,
+    pnlUsd: BigDecimal,
+    pnlPercent: BigDecimal,
+    currentBtcPrice: BigDecimal,
     onResetAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showResetDialog by remember { mutableStateOf(false) }
 
-    val isProfitable = pnlUsd >= 0
+    val isProfitable = pnlUsd.compareTo(BigDecimal.ZERO) >= 0
     val pnlColor = if (isProfitable) Color(0xFF00C853) else Color(0xFFFF3D00)
-    val btcUsdEquivalent = wallet.btcBalance * currentBtcPrice
+    val btcUsdEquivalent = wallet.btcBalance.multiply(currentBtcPrice).setScale(2, RoundingMode.HALF_UP)
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -117,14 +119,14 @@ fun PortfolioDashboard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Text(
-                    text = "$%,.2f".format(Locale.US, totalPortfolioUsd),
+                    text = "$%,.2f".format(Locale.US, totalPortfolioUsd.toDouble()),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold
                 )
 
                 val sign = if (isProfitable) "+" else ""
                 Text(
-                    text = "%s$%,.2f (%s%.2f%%)".format(Locale.US, sign, pnlUsd, sign, pnlPercent),
+                    text = "%s$%,.2f (%s%.2f%%)".format(Locale.US, sign, pnlUsd.toDouble(), sign, pnlPercent.toDouble()),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = pnlColor,
@@ -142,7 +144,7 @@ fun PortfolioDashboard(
                 // USD Wallet Card
                 WalletSubCard(
                     title = stringResource(R.string.usd_cash),
-                    amountStr = "$%,.2f".format(Locale.US, wallet.usdBalance),
+                    amountStr = "$%,.2f".format(Locale.US, wallet.usdBalance.toDouble()),
                     subText = stringResource(R.string.available_for_trades),
                     accentColor = Color(0xFF29B6F6),
                     iconSymbol = "$",
@@ -152,8 +154,8 @@ fun PortfolioDashboard(
                 // BTC Wallet Card
                 WalletSubCard(
                     title = stringResource(R.string.bitcoin),
-                    amountStr = "%.6f BTC".format(Locale.US, wallet.btcBalance),
-                    subText = "≈ $%,.2f USD".format(Locale.US, btcUsdEquivalent),
+                    amountStr = "%.6f BTC".format(Locale.US, wallet.btcBalance.toDouble()),
+                    subText = "≈ $%,.2f USD".format(Locale.US, btcUsdEquivalent.toDouble()),
                     accentColor = Color(0xFFFF9800),
                     iconSymbol = "₿",
                     modifier = Modifier.weight(1f)

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.papertradingsimulator.R
 import com.example.papertradingsimulator.domain.model.ConnectionStatus
 import com.example.papertradingsimulator.domain.model.LiveTicker
+import java.math.BigDecimal
 import java.util.Locale
 
 @Composable
@@ -39,7 +40,7 @@ fun MarketHeader(
     connectionStatus: ConnectionStatus,
     modifier: Modifier = Modifier
 ) {
-    val isPositive = ticker.priceChange >= 0
+    val isPositive = ticker.priceChange.compareTo(BigDecimal.ZERO) >= 0
     val changeColor = if (isPositive) Color(0xFF00C853) else Color(0xFFFF3D00)
 
     val liveStatus = stringResource(R.string.status_live)
@@ -121,21 +122,22 @@ fun MarketHeader(
                     label = "PriceColor"
                 )
 
+                val hasPrice = ticker.lastPrice.compareTo(BigDecimal.ZERO) > 0
                 Text(
-                    text = if (ticker.lastPrice > 0) "$%,.2f".format(Locale.US, ticker.lastPrice) else "$ --.--",
+                    text = if (hasPrice) "$%,.2f".format(Locale.US, ticker.lastPrice.toDouble()) else "$ --.--",
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = animatedPriceColor
                 )
 
-                if (ticker.lastPrice > 0) {
+                if (hasPrice) {
                     val sign = if (isPositive) "+" else ""
                     val changeStr = "%s$%,.2f (%s%.2f%%)".format(
                         Locale.US,
                         sign,
-                        ticker.priceChange,
+                        ticker.priceChange.toDouble(),
                         sign,
-                        ticker.priceChangePercent
+                        ticker.priceChangePercent.toDouble()
                     )
                     Text(
                         text = changeStr,
@@ -154,17 +156,21 @@ fun MarketHeader(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val hasHigh = ticker.highPrice.compareTo(BigDecimal.ZERO) > 0
+                val hasLow = ticker.lowPrice.compareTo(BigDecimal.ZERO) > 0
+                val hasVol = ticker.volume.compareTo(BigDecimal.ZERO) > 0
+
                 MetricColumn(
                     label = stringResource(R.string.high_24h),
-                    value = if (ticker.highPrice > 0) "$%,.2f".format(Locale.US, ticker.highPrice) else "--"
+                    value = if (hasHigh) "$%,.2f".format(Locale.US, ticker.highPrice.toDouble()) else "--"
                 )
                 MetricColumn(
                     label = stringResource(R.string.low_24h),
-                    value = if (ticker.lowPrice > 0) "$%,.2f".format(Locale.US, ticker.lowPrice) else "--"
+                    value = if (hasLow) "$%,.2f".format(Locale.US, ticker.lowPrice.toDouble()) else "--"
                 )
                 MetricColumn(
                     label = stringResource(R.string.volume_24h),
-                    value = if (ticker.volume > 0) "%,.2f BTC".format(Locale.US, ticker.volume) else "--"
+                    value = if (hasVol) "%,.2f BTC".format(Locale.US, ticker.volume.toDouble()) else "--"
                 )
             }
         }

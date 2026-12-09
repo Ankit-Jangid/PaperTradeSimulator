@@ -26,8 +26,18 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import java.math.BigDecimal
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private fun String?.toBigDecimalOrZero(): BigDecimal {
+    if (this.isNullOrBlank()) return BigDecimal.ZERO
+    return try {
+        BigDecimal(this)
+    } catch (e: Exception) {
+        BigDecimal.ZERO
+    }
+}
 
 @Singleton
 class BinanceWebSocketClient @Inject constructor(
@@ -114,12 +124,12 @@ class BinanceWebSocketClient @Inject constructor(
                 val tickerDto = gson.fromJson(data, TickerWsDto::class.java)
                 val ticker = LiveTicker(
                     symbol = "BTC/USD",
-                    lastPrice = tickerDto.lastPrice?.toDoubleOrNull() ?: 0.0,
-                    priceChange = tickerDto.priceChange?.toDoubleOrNull() ?: 0.0,
-                    priceChangePercent = tickerDto.priceChangePercent?.toDoubleOrNull() ?: 0.0,
-                    highPrice = tickerDto.highPrice?.toDoubleOrNull() ?: 0.0,
-                    lowPrice = tickerDto.lowPrice?.toDoubleOrNull() ?: 0.0,
-                    volume = tickerDto.volume?.toDoubleOrNull() ?: 0.0,
+                    lastPrice = tickerDto.lastPrice.toBigDecimalOrZero(),
+                    priceChange = tickerDto.priceChange.toBigDecimalOrZero(),
+                    priceChangePercent = tickerDto.priceChangePercent.toBigDecimalOrZero(),
+                    highPrice = tickerDto.highPrice.toBigDecimalOrZero(),
+                    lowPrice = tickerDto.lowPrice.toBigDecimalOrZero(),
+                    volume = tickerDto.volume.toBigDecimalOrZero(),
                     timestamp = tickerDto.eventTime ?: System.currentTimeMillis()
                 )
                 _tickerFlow.tryEmit(ticker)
@@ -128,11 +138,11 @@ class BinanceWebSocketClient @Inject constructor(
                 val k = klineDto.kline ?: return
                 val candle = CandleStick(
                     openTime = k.startTime,
-                    open = k.open.toDoubleOrNull() ?: 0.0,
-                    high = k.high.toDoubleOrNull() ?: 0.0,
-                    low = k.low.toDoubleOrNull() ?: 0.0,
-                    close = k.close.toDoubleOrNull() ?: 0.0,
-                    volume = k.volume.toDoubleOrNull() ?: 0.0,
+                    open = k.open.toBigDecimalOrZero(),
+                    high = k.high.toBigDecimalOrZero(),
+                    low = k.low.toBigDecimalOrZero(),
+                    close = k.close.toBigDecimalOrZero(),
+                    volume = k.volume.toBigDecimalOrZero(),
                     closeTime = k.endTime,
                     isClosed = k.isClosed
                 )

@@ -142,7 +142,7 @@ private fun TradeRowItem(trade: TradeOrder) {
             Column {
                 val btcSign = if (isBuy) "+" else "-"
                 Text(
-                    text = "%s%.6f BTC".format(Locale.US, btcSign, trade.btcAmount),
+                    text = "%s%.6f BTC".format(Locale.US, btcSign, trade.btcAmount.toDouble()),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -160,12 +160,12 @@ private fun TradeRowItem(trade: TradeOrder) {
             horizontalAlignment = Alignment.End
         ) {
             Text(
-                text = "$%,.2f USD".format(Locale.US, trade.totalUsdValue),
+                text = "$%,.2f USD".format(Locale.US, trade.totalUsdValue.toDouble()),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "@ $%,.2f / BTC".format(Locale.US, trade.usdPrice),
+                text = "@ $%,.2f / BTC".format(Locale.US, trade.usdPrice.toDouble()),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 10.sp

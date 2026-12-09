@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 import javax.inject.Inject
 
 class MarketRepositoryImpl @Inject constructor(
@@ -37,11 +38,11 @@ class MarketRepositoryImpl @Inject constructor(
                     try {
                         CandleStick(
                             openTime = array[0].asLong,
-                            open = array[1].asString.toDouble(),
-                            high = array[2].asString.toDouble(),
-                            low = array[3].asString.toDouble(),
-                            close = array[4].asString.toDouble(),
-                            volume = array[5].asString.toDouble(),
+                            open = BigDecimal(array[1].asString),
+                            high = BigDecimal(array[2].asString),
+                            low = BigDecimal(array[3].asString),
+                            close = BigDecimal(array[4].asString),
+                            volume = BigDecimal(array[5].asString),
                             closeTime = array[6].asLong,
                             isClosed = true
                         )
@@ -51,7 +52,12 @@ class MarketRepositoryImpl @Inject constructor(
                 }
                 Result.success(candles)
             } catch (e: Exception) {
-                Result.failure(e)
+                val userMsg = when (e) {
+                    is java.net.UnknownHostException -> "No internet connection. Please check your network."
+                    is java.net.SocketTimeoutException -> "Connection timed out. Retrying..."
+                    else -> e.localizedMessage ?: "Failed to load chart data"
+                }
+                Result.failure(Exception(userMsg, e))
             }
         }
     }
