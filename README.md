@@ -142,7 +142,7 @@ When network connectivity drops:
 ```bash
 ./gradlew assembleDebug
 ```
-The output APK will be placed at `app/build/outputs/apk/debug/app-debug.apk`.
+The output APK will be placed at `dist/app-debug.apk`.
 
 ### Run Unit Tests
 ```bash
