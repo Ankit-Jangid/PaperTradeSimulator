@@ -157,12 +157,13 @@ class BinanceWebSocketClient @Inject constructor(
         if (isManualClose || webSocket != failedWs) return
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
+            _connectionStatus.value = ConnectionStatus.OFFLINE
             reconnectAttempt++
             val delayMillis = (1000L * (1 shl (reconnectAttempt.coerceAtMost(5)))).coerceAtMost(30000L)
             Log.d("BinanceWS", "Attempting reconnect in ${delayMillis}ms (attempt $reconnectAttempt)")
-            _connectionStatus.value = ConnectionStatus.RECONNECTING
             delay(delayMillis)
             if (!isManualClose && webSocket == failedWs) {
+                _connectionStatus.value = ConnectionStatus.RECONNECTING
                 connect(currentInterval)
             }
         }

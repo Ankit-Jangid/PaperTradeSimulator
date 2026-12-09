@@ -166,6 +166,8 @@ class TradingViewModel @Inject constructor(
 
     fun executeOrder() {
         val state = _uiState.value
+        if (state.isExecutingOrder) return
+
         val inputVal = try { BigDecimal(state.amountInput) } catch (e: Exception) { null }
         if (inputVal == null || inputVal.compareTo(BigDecimal.ZERO) <= 0) {
             _uiState.update {
@@ -188,7 +190,27 @@ class TradingViewModel @Inject constructor(
             return
         }
 
-        val btcAmount = if (state.isAmountInBtc) inputVal else inputVal.divide(price, 8, RoundingMode.HALF_UP)
+        // Stale price check (reject if price timestamp is older than 60s)
+        if (System.currentTimeMillis() - state.ticker.timestamp > 60_000L) {
+            _uiState.update {
+                it.copy(
+                    userFeedbackMessage = "Cannot trade: Live price is stale. Waiting for market feed...",
+                    isSuccessFeedback = false
+                )
+            }
+            return
+        }
+
+        val btcAmount = if (state.isAmountInBtc) {
+            // Handle 100% sell boundary precision
+            if (state.orderType == TradeType.SELL && inputVal.compareTo(state.wallet.btcBalance) == 0) {
+                state.wallet.btcBalance
+            } else {
+                inputVal
+            }
+        } else {
+            inputVal.divide(price, 8, RoundingMode.HALF_UP)
+        }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isExecutingOrder = true) }
@@ -228,6 +250,7 @@ class TradingViewModel @Inject constructor(
     }
 
     fun resetAccount() {
+        if (_uiState.value.isExecutingOrder) return
         viewModelScope.launch {
             tradingRepository.resetAccount()
             _uiState.update {
