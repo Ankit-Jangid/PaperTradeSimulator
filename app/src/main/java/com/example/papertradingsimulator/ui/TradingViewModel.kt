@@ -38,6 +38,7 @@ class TradingViewModel @Inject constructor(
         loadHistoricalCandles("1d")
     }
 
+    // Lifecycle callback invoked when Activity reaches ON_START (Zero background data/battery waste)
     fun onAppForegrounded() {
         marketRepository.connectWebSocket(_uiState.value.selectedInterval)
         if (_uiState.value.historicalCandles.isEmpty()) {
@@ -45,6 +46,7 @@ class TradingViewModel @Inject constructor(
         }
     }
 
+    // Lifecycle callback invoked when Activity reaches ON_STOP
     fun onAppBackgrounded() {
         marketRepository.disconnectWebSocket()
     }
@@ -94,6 +96,7 @@ class TradingViewModel @Inject constructor(
 
     fun onIntervalSelected(interval: String) {
         if (_uiState.value.selectedInterval == interval) return
+        // Reset activeCandle to null so previous timeframe candles do not bleed into the new chart view
         _uiState.update {
             it.copy(
                 selectedInterval = interval,
@@ -106,6 +109,7 @@ class TradingViewModel @Inject constructor(
     }
 
     private fun loadHistoricalCandles(interval: String) {
+        // Cancel previous in-flight historical request to prevent out-of-order state updates
         fetchCandlesJob?.cancel()
         fetchCandlesJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoadingChart = true, chartErrorMessage = null) }

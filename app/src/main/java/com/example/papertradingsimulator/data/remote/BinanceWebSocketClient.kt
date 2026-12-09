@@ -49,6 +49,7 @@ class BinanceWebSocketClient @Inject constructor(
     private val _connectionStatus = MutableStateFlow(ConnectionStatus.OFFLINE)
     val connectionStatus: StateFlow<ConnectionStatus> = _connectionStatus.asStateFlow()
 
+    // Non-blocking SharedFlows with buffer overflow drop to prevent coroutine allocation churn on high-frequency market ticks
     private val _tickerFlow = MutableSharedFlow<LiveTicker>(
         replay = 1,
         extraBufferCapacity = 64,
@@ -153,7 +154,9 @@ class BinanceWebSocketClient @Inject constructor(
         }
     }
 
+    // Manages single reconnect coroutine with exponential backoff (1s to 30s max cap)
     private fun scheduleReconnect(failedWs: WebSocket) {
+        // Ignore callbacks from superseded or closed WebSocket instances
         if (isManualClose || webSocket != failedWs) return
         reconnectJob?.cancel()
         reconnectJob = scope.launch {
