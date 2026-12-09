@@ -1,0 +1,48 @@
+<resources>
+    <string name="app_name">Paper Trading Simulator</string>
+
+    <!-- Market Header -->
+    <string name="btc_usd_pair">BTC / USD</string>
+    <string name="spot_market">Spot Market</string>
+    <string name="high_24h">24h High</string>
+    <string name="low_24h">24h Low</string>
+    <string name="volume_24h">24h Volume</string>
+    <string name="status_live">LIVE</string>
+    <string name="status_connecting">CONNECTING</string>
+    <string name="status_reconnecting">RECONNECTING</string>
+    <string name="status_offline">OFFLINE</string>
+
+    <!-- Candlestick Chart -->
+    <string name="price_chart">Price Chart</string>
+    <string name="no_candle_data_available">No candle data available</string>
+    <string name="failed_to_load_chart_data">Failed to load chart data</string>
+
+    <!-- Portfolio Dashboard -->
+    <string name="portfolio_overview">Portfolio Overview</string>
+    <string name="reset_portfolio">Reset Portfolio</string>
+    <string name="total_balance">Total Balance</string>
+    <string name="usd_cash">USD Cash</string>
+    <string name="available_for_trades">Available for Trades</string>
+    <string name="bitcoin">Bitcoin</string>
+    <string name="reset_account_dialog_title">Reset Paper Account?</string>
+    <string name="reset_account_dialog_text">This will clear your trade history and restore your balances to $10,000 USD and 0 BTC.</string>
+    <string name="reset_account">Reset Account</string>
+    <string name="cancel">Cancel</string>
+    <string name="wallet">Wallet</string>
+
+    <!-- Order Panel -->
+    <string name="buy_btc">BUY BTC</string>
+    <string name="sell_btc">SELL BTC</string>
+    <string name="unit_btc">Unit: BTC</string>
+    <string name="unit_usd">Unit: USD</string>
+    <string name="toggle_unit">Toggle Unit</string>
+    <string name="amount_in_btc">Amount in BTC</string>
+    <string name="amount_in_usd">Amount in USD</string>
+    <string name="buy">BUY</string>
+    <string name="sell">SELL</string>
+
+    <!-- Trade History Ledger -->
+    <string name="trade_ledger_title">Trade Ledger (%1$d)</string>
+    <string name="no_trades_executed_yet">No trades executed yet</string>
+    <string name="trade_history">Trade History</string>
+</resources>
