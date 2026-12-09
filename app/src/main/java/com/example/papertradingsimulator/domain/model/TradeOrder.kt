@@ -4,7 +4,6 @@ enum class TradeType {
     BUY, SELL
 }
 
-//todo: replace Double with either BigDecimal or some other data type with larger decimal place.
 data class TradeOrder(
     val id: Long = 0,
     val type: TradeType,
